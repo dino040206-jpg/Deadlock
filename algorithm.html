@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deadlock Detection Algorithm Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        input[type="number"] {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e53e3e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 101, 101, 0.4);
+        }
+
+        .matrices-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .matrix-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .matrix-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .matrix-section p {
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .matrix-input {
+            display: grid;
+            gap: 10px;
+        }
+
+        .matrix-row {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .matrix-row label {
+            min-width: 30px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .matrix-row input {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .result-section {
+            background: #fff5f5;
+            border: 3px solid #fc8181;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .result-section.safe {
+            background: #f0fff4;
+            border-color: #48bb78;
+        }
+
+        .result-section h2 {
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            word-wrap: break-word;
+        }
+
+        .result-section.safe h2 {
+            color: #48bb78;
+        }
+
+        .result-section h2 {
+            color: #f56565;
+        }
+
+        .deadlock-info {
+            font-size: 1.1em;
+            line-height: 1.8;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .operations-section {
+            background: #f7fafc;
+            border: 2px solid #cbd5e0;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .operations-section h3 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .operation-step {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .operation-step h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .operation-step p {
+            color: #4a5568;
+            line-height: 1.6;
+            margin-bottom: 5px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .matrix-display {
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        td {
+            background: #f8f9fa;
+        }
+
+        .algorithm-info {
+            background: #f0f4f8;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        .algorithm-info h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+        }
+
+        .algorithm-info ul {
+            margin-left: 20px;
+            color: #4a5568;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Deadlock Detection Algorithm</h1>
+        <p class="subtitle">Banker's Algorithm</p>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="numProcesses">Number of Processes:</label>
+                <input type="number" id="numProcesses" value="5" min="1" max="10">
+            </div>
+            <div class="control-group">
+                <label for="numResources">Number of Resources:</label>
+                <input type="number" id="numResources" value="3" min="1" max="10">
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-primary" onclick="initializeMatrices()">Initialize Matrices</button>
+            <button class="btn-secondary" onclick="generateSampleData()">Generate Sample Data</button>
+            <button class="btn-secondary" onclick="calculateAvailableMatrix()">Calculate Available Matrix</button>
+            <button class="btn-secondary" onclick="calculateNeedMatrix()">Calculate Need Matrix</button>
+            <button class="btn-secondary" onclick="findSafeSequence()">Find Safe Sequence</button>
+            <button class="btn-primary" onclick="detectDeadlock()">Detect Deadlock (Full)</button>
+            <button class="btn-danger" onclick="clearAll()">Clear All</button>
+        </div>
+
+        <div class="matrices-container">
+            <div class="matrix-section">
+                <h3>Allocation Matrix</h3>
+                <div id="allocationMatrix" class="matrix-input"></div>
+            </div>
+
+            <div class="matrix-section">
+                <h3>Maximum Matrix</h3>
+                <div id="maxMatrix" class="matrix-input"></div>
+            </div>
+
+            <div class="matrix-section">
+                <h3>Available Resources</h3>
+                <div id="availableVector" class="matrix-input"></div>
+            </div>
+        </div>
+
+        <div id="resultSection"></div>
+        <div id="operationsSection"></div>
+
+        <div class="algorithm-info">
+            <h3>About the Algorithm</h3>
+            <ul>
+                <li><strong>Banker's Algorithm:</strong> Deadlock avoidance algorithm that tests for safety.</li>
+                <li><strong>Need Matrix:</strong> Maximum - Allocation (remaining resource needs).</li>
+                <li><strong>Safe State:</strong> Sequence exists where all processes can complete.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let numProcesses = 5;
+        let numResources = 3;
+        let allocation = [];
+        let maximum = [];
+        let available = [];
+        let operations = [];
+
+        function initializeMatrices() {
+            numProcesses = parseInt(document.getElementById('numProcesses').value);
+            numResources = parseInt(document.getElementById('numResources').value);
+
+            allocation = Array(numProcesses).fill(0).map(() => Array(numResources).fill(0));
+            maximum = Array(numProcesses).fill(0).map(() => Array(numResources).fill(0));
+            available = Array(numResources).fill(0);
+
+            renderMatrices();
+            document.getElementById('resultSection').innerHTML = '';
+            document.getElementById('operationsSection').innerHTML = '';
+        }
+
+        function renderMatrices() {
+            renderAllocationMatrix();
+            renderMaxMatrix();
+            renderAvailableVector();
+        }
+
+        function renderAllocationMatrix() {
+            let html = '';
+            for (let i = 0; i < numProcesses; i++) {
+                html += `<div class="matrix-row">
+                    <label>P${i}:</label>`;
+                for (let j = 0; j < numResources; j++) {
+                    html += `<input type="number" id="alloc_${i}_${j}" value="${allocation[i][j]}" min="0">`;
+                }
+                html += `</div>`;
+            }
+            document.getElementById('allocationMatrix').innerHTML = html;
+        }
+
+        function renderMaxMatrix() {
+            let html = '';
+            for (let i = 0; i < numProcesses; i++) {
+                html += `<div class="matrix-row">
+                    <label>P${i}:</label>`;
+                for (let j = 0; j < numResources; j++) {
+                    html += `<input type="number" id="max_${i}_${j}" value="${maximum[i][j]}" min="0">`;
+                }
+                html += `</div>`;
+            }
+            document.getElementById('maxMatrix').innerHTML = html;
+        }
+
+        function renderAvailableVector() {
+            let html = '<div class="matrix-row"><label>Avail:</label>';
+            for (let j = 0; j < numResources; j++) {
+                html += `<input type="number" id="avail_${j}" value="${available[j]}" min="0">`;
+            }
+            html += '</div>';
+            document.getElementById('availableVector').innerHTML = html;
+        }
+
+        function generateSampleData() {
+            initializeMatrices();
+
+            // Generate sample allocation
+            for (let i = 0; i < numProcesses; i++) {
+                for (let j = 0; j < numResources; j++) {
+                    allocation[i][j] = Math.floor(Math.random() * 4);
+                    document.getElementById(`alloc_${i}_${j}`).value = allocation[i][j];
+                }
+            }
+
+            // Generate sample maximum (always >= allocation)
+            for (let i = 0; i < numProcesses; i++) {
+                for (let j = 0; j < numResources; j++) {
+                    maximum[i][j] = allocation[i][j] + Math.floor(Math.random() * 4);
+                    document.getElementById(`max_${i}_${j}`).value = maximum[i][j];
+                }
+            }
+
+            // Generate sample available
+            for (let j = 0; j < numResources; j++) {
+                available[j] = Math.floor(Math.random() * 5) + 2;
+                document.getElementById(`avail_${j}`).value = available[j];
+            }
+        }
+
+        function readInputs() {
+            for (let i = 0; i < numProcesses; i++) {
+                for (let j = 0; j < numResources; j++) {
+                    allocation[i][j] = parseInt(document.getElementById(`alloc_${i}_${j}`).value) || 0;
+                    maximum[i][j] = parseInt(document.getElementById(`max_${i}_${j}`).value) || 0;
+                }
+            }
+
+            for (let j = 0; j < numResources; j++) {
+                available[j] = parseInt(document.getElementById(`avail_${j}`).value) || 0;
+            }
+        }
+
+        function calculateNeed() {
+            let need = [];
+            for (let i = 0; i < numProcesses; i++) {
+                need[i] = [];
+                for (let j = 0; j < numResources; j++) {
+                    need[i][j] = maximum[i][j] - allocation[i][j];
+                }
+            }
+            return need;
+        }
+
+        function calculateAvailableMatrix() {
+            readInputs();
+            
+            // Calculate total resources
+            let totalResources = Array(numResources).fill(0);
+            
+            // Calculate total allocated
+            let totalAllocated = Array(numResources).fill(0);
+            for (let i = 0; i < numProcesses; i++) {
+                for (let j = 0; j < numResources; j++) {
+                    totalAllocated[j] += allocation[i][j];
+                }
+            }
+            
+            // Display result
+            let resultHTML = `
+                <div class="result-section safe">
+                    <h2>Available Matrix Calculation</h2>
+                    <div class="deadlock-info">
+                        <p><strong>Current Available Resources:</strong> [${available.join(', ')}]</p>
+                        <p><strong>Total Allocated Resources:</strong> [${totalAllocated.join(', ')}]</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('resultSection').innerHTML = resultHTML;
+            
+            // Show details in operations
+            let html = `
+                <div class="operations-section">
+                    <h3>Available Matrix Details</h3>
+                    <div class="operation-step">
+                        <h4>Current Available Resources</h4>
+                        <p>• Available: [${available.join(', ')}]</p>
+                        <p>• Total Allocated: [${totalAllocated.join(', ')}]</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('operationsSection').innerHTML = html;
+        }
+
+        function calculateNeedMatrix() {
+            readInputs();
+            let need = calculateNeed();
+            
+            // Create need table
+            let needTable = '<table><tr><th>Process</th>';
+            for (let j = 0; j < numResources; j++) {
+                needTable += `<th>R${j}</th>`;
+            }
+            needTable += '</tr>';
+            
+            for (let i = 0; i < numProcesses; i++) {
+                needTable += `<tr><td><strong>P${i}</strong></td>`;
+                for (let j = 0; j < numResources; j++) {
+                    needTable += `<td>${need[i][j]}</td>`;
+                }
+                needTable += '</tr>';
+            }
+            needTable += '</table>';
+            
+            // Display result
+            let resultHTML = `
+                <div class="result-section safe">
+                    <h2>Need Matrix Calculation</h2>
+                    <div class="deadlock-info">
+                        <p><strong>Formula:</strong> Need = Maximum - Allocation</p>
+                        <div class="matrix-display">${needTable}</div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('resultSection').innerHTML = resultHTML;
+            
+            // Show detailed calculation
+            let html = `
+                <div class="operations-section">
+                    <h3>Need Matrix Details</h3>
+            `;
+            
+            for (let i = 0; i < numProcesses; i++) {
+                html += `
+                    <div class="operation-step">
+                        <h4>Process P${i}</h4>
+                        <p><strong>Calculation: Need[P${i}] = Max[P${i}] - Allocation[P${i}]</strong></p>
+                        <p>• Maximum: [${maximum[i].join(', ')}]</p>
+                        <p>• Allocation: [${allocation[i].join(', ')}]</p>
+                        <p>• Need: [${need[i].join(', ')}]</p>
+                    </div>
+                `;
+            }
+            
+            html += `</div>`;
+            document.getElementById('operationsSection').innerHTML = html;
+        }
+
+        function findSafeSequence() {
+            readInputs();
+            operations = [];
+            
+            let need = calculateNeed();
+            let work = [...available];
+            let finish = Array(numProcesses).fill(false);
+            let safeSequence = [];
+            
+            operations.push({
+                step: 0,
+                title: "Initialization",
+                description: "Starting safe sequence search",
+                details: [
+                    `Work vector initialized to Available: [${work.join(', ')}]`,
+                    `All processes marked as unfinished`,
+                    `Need matrix calculated: Maximum - Allocation`
+                ]
+            });
+            
+            let iteration = 1;
+            let progress = true;
+            
+            while (progress) {
+                progress = false;
+                
+                for (let i = 0; i < numProcesses; i++) {
+                    if (!finish[i]) {
+                        let canAllocate = true;
+                        
+                        for (let j = 0; j < numResources; j++) {
+                            if (need[i][j] > work[j]) {
+                                canAllocate = false;
+                                break;
+                            }
+                        }
+                        
+                        if (canAllocate) {
+                            operations.push({
+                                step: iteration,
+                                title: `Process P${i} can execute`,
+                                description: `Found process P${i} whose needs can be satisfied`,
+                                details: [
+                                    `Need for P${i}: [${need[i].join(', ')}]`,
+                                    `Current Work: [${work.join(', ')}]`,
+                                    `Need ≤ Work: TRUE`,
+                                    `Allocated resources: [${allocation[i].join(', ')}]`
+                                ]
+                            });
+                            
+                            for (let j = 0; j < numResources; j++) {
+                                work[j] += allocation[i][j];
+                            }
+                            
+                            finish[i] = true;
+                            safeSequence.push(i);
+                            progress = true;
+                            
+                            operations.push({
+                                step: iteration + 0.5,
+                                title: `P${i} releases resources`,
+                                description: `Process P${i} completes and releases resources`,
+                                details: [
+                                    `Resources released: [${allocation[i].join(', ')}]`,
+                                    `New Work vector: [${work.join(', ')}]`,
+                                    `Safe sequence so far: [${safeSequence.map(p => 'P' + p).join(', ')}]`
+                                ]
+                            });
+                            
+                            iteration += 1;
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            let deadlocked = [];
+            for (let i = 0; i < numProcesses; i++) {
+                if (!finish[i]) {
+                    deadlocked.push(i);
+                }
+            }
+            
+            // Display result
+            let resultHTML = '';
+            
+            if (deadlocked.length === 0) {
+                resultHTML = `
+                    <div class="result-section safe">
+                        <h2>Safe Sequence Found</h2>
+                        <div class="deadlock-info">
+                            <p><strong>Safe Sequence:</strong> ${safeSequence.map(p => 'P' + p).join(' → ')}</p>
+                            <p><strong>All processes can complete in this order</strong></p>
+                            <p><strong>Final work vector:</strong> [${work.join(', ')}]</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultHTML = `
+                    <div class="result-section">
+                        <h2>No Safe Sequence Exists</h2>
+                        <div class="deadlock-info">
+                            <p><strong>Processes that cannot complete:</strong> ${deadlocked.map(p => 'P' + p).join(', ')}</p>
+                            ${safeSequence.length > 0 ? 
+                                `<p><strong>Partial sequence:</strong> ${safeSequence.map(p => 'P' + p).join(' → ')}</p>` 
+                                : '<p><strong>No processes could complete</strong></p>'
+                            }
+                        </div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('resultSection').innerHTML = resultHTML;
+            displayOperations();
+        }
+
+        function detectDeadlock() {
+            readInputs();
+            operations = [];
+
+            let need = calculateNeed();
+            let work = [...available];
+            let finish = Array(numProcesses).fill(false);
+            let safeSequence = [];
+
+            operations.push({
+                step: 0,
+                title: "Initialization",
+                description: "Starting deadlock detection algorithm",
+                details: [
+                    `Work vector initialized to Available: [${work.join(', ')}]`,
+                    `All processes marked as unfinished`,
+                    `Need matrix calculated: Maximum - Allocation`
+                ]
+            });
+
+            addNeedMatrixOperation(need);
+            addWorkVectorOperation(0, work);
+
+            let iteration = 1;
+            let progress = true;
+
+            while (progress) {
+                progress = false;
+
+                for (let i = 0; i < numProcesses; i++) {
+                    if (!finish[i]) {
+                        let canAllocate = true;
+                        
+                        for (let j = 0; j < numResources; j++) {
+                            if (need[i][j] > work[j]) {
+                                canAllocate = false;
+                                break;
+                            }
+                        }
+
+                        if (canAllocate) {
+                            operations.push({
+                                step: iteration,
+                                title: `Process P${i} can be satisfied`,
+                                description: `Found process P${i} whose needs can be satisfied`,
+                                details: [
+                                    `Need for P${i}: [${need[i].join(', ')}]`,
+                                    `Current Work: [${work.join(', ')}]`,
+                                    `Need ≤ Work for all resources: TRUE`,
+                                    `Allocated resources: [${allocation[i].join(', ')}]`
+                                ]
+                            });
+
+                            for (let j = 0; j < numResources; j++) {
+                                work[j] += allocation[i][j];
+                            }
+
+                            finish[i] = true;
+                            safeSequence.push(i);
+                            progress = true;
+
+                            operations.push({
+                                step: iteration,
+                                title: `Resources Released by P${i}`,
+                                description: `Process P${i} completes and releases resources`,
+                                details: [
+                                    `Resources released: [${allocation[i].join(', ')}]`,
+                                    `New Work vector: [${work.join(', ')}]`,
+                                    `Process P${i} marked as finished`,
+                                    `Safe sequence so far: [${safeSequence.map(p => 'P' + p).join(', ')}]`
+                                ]
+                            });
+
+                            iteration++;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            let deadlocked = [];
+            for (let i = 0; i < numProcesses; i++) {
+                if (!finish[i]) {
+                    deadlocked.push(i);
+                }
+            }
+
+            displayResults(deadlocked, safeSequence, need, work);
+        }
+
+        function addNeedMatrixOperation(need) {
+            let needTable = '<table><tr><th>Process</th>';
+            for (let j = 0; j < numResources; j++) {
+                needTable += `<th>R${j}</th>`;
+            }
+            needTable += '</tr>';
+
+            for (let i = 0; i < numProcesses; i++) {
+                needTable += `<tr><td><strong>P${i}</strong></td>`;
+                for (let j = 0; j < numResources; j++) {
+                    needTable += `<td>${need[i][j]}</td>`;
+                }
+                needTable += '</tr>';
+            }
+            needTable += '</table>';
+
+            operations.push({
+                step: 0.5,
+                title: "Need Matrix Calculated",
+                description: "Need = Maximum - Allocation",
+                details: [`<div class="matrix-display">${needTable}</div>`]
+            });
+        }
+
+        function addWorkVectorOperation(step, work) {
+            operations.push({
+                step: step + 0.1,
+                title: "Current Work Vector",
+                description: "Available resources at this step",
+                details: [`Work = [${work.join(', ')}]`]
+            });
+        }
+
+        function displayResults(deadlocked, safeSequence, need, finalWork) {
+            let resultHTML = '';
+
+            if (deadlocked.length === 0) {
+                resultHTML = `
+                    <div class="result-section safe">
+                        <h2>SAFE State - No Deadlock Detected</h2>
+                        <div class="deadlock-info">
+                            <p><strong>Safe Sequence:</strong> ${safeSequence.map(p => 'P' + p).join(' → ')}</p>
+                            <p><strong>All processes can complete successfully</strong></p>
+                            <p>Final work vector: [${finalWork.join(', ')}]</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultHTML = `
+                    <div class="result-section">
+                        <h2>DEADLOCK DETECTED</h2>
+                        <div class="deadlock-info">
+                            <p><strong>Deadlocked Processes:</strong> ${deadlocked.map(p => 'P' + p).join(', ')}</p>
+                            ${safeSequence.length > 0 ? 
+                                `<p><strong>Processes that completed:</strong> ${safeSequence.map(p => 'P' + p).join(' → ')}</p>` 
+                                : '<p><strong>No processes could complete</strong></p>'
+                            }
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('resultSection').innerHTML = resultHTML;
+            displayOperations();
+        }
+
+        function displayOperations() {
+            let html = `
+                <div class="operations-section">
+                    <h3>Algorithm Execution Steps</h3>
+            `;
+
+            operations.sort((a, b) => a.step - b.step);
+
+            operations.forEach(op => {
+                html += `
+                    <div class="operation-step">
+                        <h4>Step ${Math.floor(op.step)}: ${op.title}</h4>
+                        <p><strong>${op.description}</strong></p>
+                        ${op.details.map(d => `<p>• ${d}</p>`).join('')}
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            document.getElementById('operationsSection').innerHTML = html;
+        }
+
+        function clearAll() {
+            document.getElementById('resultSection').innerHTML = '';
+            document.getElementById('operationsSection').innerHTML = '';
+            initializeMatrices();
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            initializeMatrices();
+        };
+    </script>
+</body>
+</html>
